@@ -1,0 +1,125 @@
+name: windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [launcher/**, rustbbo-fork/**, src/**, .github/workflows/windows.yml, '!launcher/ensaio-windows/**', '!**/*.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_NET_RETRY: "10"
+  # Onde o site está. Sem isto, o launcher procura o site no próprio computador.
+  HABBOSTUFF_SITE: ${{ vars.HABBOSTUFF_SITE || 'http://127.0.0.1:4310' }}
+
+jobs:
+  jogo:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      # O mesmo código dá o mesmo jogo: só compila de novo quando ele muda.
+      - uses: actions/cache@v6
+        id: pronto
+        with:
+          path: pronto
+          key: jogo-windows-${{ hashFiles('rustbbo-fork/**', 'launcher/icons/icon.ico') }}
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.pronto.outputs.cache-hit != 'true'
+      - uses: Swatinem/rust-cache@v2
+        if: steps.pronto.outputs.cache-hit != 'true'
+        with: { workspaces: rustbbo-fork, shared-key: jogo, cache-on-failure: true }
+      - name: Compilar o jogo
+        if: steps.pronto.outputs.cache-hit != 'true'
+        working-directory: rustbbo-fork
+        env:
+          CLIENT_ICON: ${{ github.workspace }}\launcher\icons\icon.ico
+          CLIENT_NAME: HabboStuff Jogo
+        run: cargo build --release --locked -p client --bin rustbbo
+      - if: steps.pronto.outputs.cache-hit != 'true'
+        run: |
+          mkdir pronto
+          copy rustbbo-fork\target\release\rustbbo.exe pronto\habbostuff-jogo.exe
+      - uses: actions/upload-artifact@v7
+        with: { name: jogo, path: pronto, if-no-files-found: error, retention-days: 3 }
+
+  testes-do-jogo:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rustbbo-fork, shared-key: jogo-testes, cache-on-failure: true }
+      - run: cargo test --locked -p client --lib -- client_launcher game_navigator::doorbell client_hidden client_awake session::hidden session::habits game_chat client_plugins::reach game_avatar engine::options engine::pace game_settings
+        working-directory: rustbbo-fork
+      - run: cargo test --locked -p markup
+        working-directory: rustbbo-fork
+
+  testes-do-launcher:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: launcher, shared-key: launcher-testes, cache-on-failure: true }
+      - name: Lugar do jogo, que aqui não faz falta
+        run: |
+          mkdir launcher\pronto
+          New-Item launcher\pronto\habbostuff-jogo.exe | Out-Null
+      - run: cargo test --locked
+        working-directory: launcher
+      - run: cargo clippy --locked --all-targets -- -D warnings
+        working-directory: launcher
+
+  instalador:
+    needs: jogo
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: launcher, shared-key: launcher, cache-on-failure: true }
+      - uses: actions/download-artifact@v8
+        with: { name: jogo, path: launcher/pronto }
+      - name: Buscar o filtro de ruído, que não é de código aberto e não fica no repositório
+        run: |
+          npm ci --prefix launcher/voz --ignore-scripts --no-audit --no-fund
+          node launcher/voz/montar.mjs
+      - name: Montar o instalador
+        working-directory: launcher
+        run: npx --yes @tauri-apps/cli@2 build --ci -- --locked
+      - uses: actions/upload-artifact@v7
+        with: { name: HabboStuff-Windows, path: launcher/target/release/bundle/nsis/*.exe, if-no-files-found: error, retention-days: 14 }
+
+  ensaio:
+    needs: instalador
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v8
+        with: { name: HabboStuff-Windows, path: instalador }
+      - name: Instalar e conferir
+        shell: pwsh
+        run: ./launcher/ensaio-windows/ensaio.ps1 (Get-ChildItem instalador -Filter *.exe | Select-Object -First 1).FullName fotos
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: fotos, path: fotos, retention-days: 7 }

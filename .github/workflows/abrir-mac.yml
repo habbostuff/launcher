@@ -1,0 +1,43 @@
+# Abre o app pronto num Mac limpo, a partir do disco que as pessoas baixam.
+name: abrir-mac
+
+on:
+  workflow_dispatch:
+    inputs:
+      montagem: { description: 'Número da montagem do Mac', required: true, type: string }
+      maquina: { description: "Qual Mac", default: macos-14, type: string }
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  abrir:
+    runs-on: ${{ inputs.maquina }}
+    timeout-minutes: 10
+    steps:
+      - name: Baixar o disco e copiar o app
+        env: { GH_TOKEN: '${{ github.token }}', MONTAGEM: '${{ inputs.montagem }}' }
+        run: |
+          gh run download "$MONTAGEM" -R "$GITHUB_REPOSITORY" -n HabboStuff-Mac -D baixado
+          shasum -a 256 baixado/HabboStuff-Mac.dmg
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/disco" baixado/HabboStuff-Mac.dmg
+          ditto disco/HabboStuff.app /Applications/HabboStuff.app
+          codesign --verify --strict --deep /Applications/HabboStuff.app && echo "assinatura íntegra"
+      - name: Abrir e esperar
+        run: |
+          open /Applications/HabboStuff.app; sleep 20
+          pgrep -lx HabboStuff && echo "launcher aberto depois de 20 s"
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i habbostuff && exit 1 || echo "sem registro de queda"
+      - name: Abrir os outros dois programas
+        run: |
+          R=/Applications/HabboStuff.app/Contents/Resources
+          for p in "$R/Jogo.app/Contents/MacOS/habbostuff-jogo" "$R/Tocador.app/Contents/MacOS/habbostuff-tocador"; do
+            otool -L "$p" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib|/System)' && { echo "falta peça: $p"; exit 1; }
+            echo "só depende do próprio Mac: $(basename "$p")"
+          done
+      - if: always()
+        run: screencapture -x tela.png || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: tela-mac, path: tela.png, retention-days: 3, if-no-files-found: ignore }

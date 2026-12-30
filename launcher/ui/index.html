@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HabboStuff</title>
+<link rel="stylesheet" href="launcher.css">
+</head>
+<body>
+<header class="barra">
+  <img class="marca" src="marca.svg" alt="HabboStuff" width="816" height="180">
+  <p class="recado" id="recado" role="status"></p>
+  <button class="discreto" id="trocar-nick" type="button" hidden>Trocar de habbo</button>
+</header>
+
+<main id="tela">
+  <section class="palco">
+    <div class="chamada">
+      <h1 id="titulo">Qual é o seu habbo?</h1>
+      <p id="frase"></p>
+
+      <form id="form-nick" hidden>
+        <label for="nick">Nick, igual ao do jogo</label>
+        <input id="nick" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button class="jogar" type="submit">Entrar</button>
+        <p class="erro" id="erro-nick" role="alert"></p>
+      </form>
+
+      <div id="jogo" hidden>
+        <button class="jogar" id="jogar" type="button" hidden>Jogar</button>
+        <div id="porta" hidden>
+          <p id="porta-texto" role="status"></p>
+          <button class="jogar menor" id="confirmar" type="button" hidden>Confirmar meu habbo</button>
+          <button class="jogar menor" id="baixar" type="button" hidden>Baixar a versão nova</button>
+          <button class="discreto" id="conferir-acesso" type="button" hidden>Conferir agora</button>
+        </div>
+        <div class="situacao" id="situacao" role="status" hidden>
+          <h2 id="situacao-titulo"></h2>
+          <p id="situacao-volta"></p>
+          <div class="papel"><strong id="situacao-motivo"></strong><p id="situacao-recado"></p></div>
+          <p class="miudo" id="situacao-nota"></p>
+          <button class="discreto" id="entendi" type="button">Entendi</button>
+        </div>
+        <p class="sem" id="sem" role="status" hidden><b id="sem-titulo"></b><span id="sem-texto"></span></p>
+        <button class="discreto" id="falar" type="button" title="Abre um e-mail para contato@habbostuff.com.br" hidden>Falar com a equipe</button>
+        <div class="andamento" id="andamento" hidden>
+          <p id="andamento-texto" role="status"></p>
+          <progress></progress>
+        </div>
+        <form id="form-codigo" hidden>
+          <ol>
+            <li>No site que abriu, escolha seu habbo.</li>
+            <li>Copie o código de login.</li>
+          </ol>
+          <p>O jogo abre sozinho assim que você copiar.</p>
+          <label for="codigo">Não abriu? Cole o código aqui</label>
+          <input id="codigo" type="password" autocomplete="off">
+          <p class="erro" id="erro-codigo" role="alert"></p>
+        </form>
+        <p class="aberto" id="aberto" role="status" hidden></p>
+        <p class="peso" id="peso" hidden>O Habbo está pesado. Feche e abra de novo para aliviar o computador.</p>
+        <button class="discreto" id="cancelar" type="button" hidden>Cancelar</button>
+        <p class="erro" id="erro-jogo" role="alert"></p>
+        <label class="opcao" id="opcao-quarto" hidden><input type="checkbox" id="ler-quarto"> Mostrar quem está no quarto</label>
+        <p id="aviso-sala" role="status"></p>
+        <form id="form-prova" hidden>
+          <ol>
+            <li>Entre no Habbo e ponha este código na sua missão: <strong id="prova"></strong></li>
+            <li>Volte aqui e clique em <b>Já coloquei</b>.</li>
+          </ol>
+          <p>Depois de confirmar, pode voltar à missão antiga.</p>
+          <div class="lado"><button class="discreto" id="conferir" type="submit">Já coloquei</button><button class="discreto" id="desistir" type="button">Cancelar</button></div>
+        </form>
+        <p class="erro" id="aviso-prova" role="alert"></p>
+      </div>
+      <button class="discreto" id="pagina" type="button" hidden>Ver a página no HabboStuff</button>
+      <button class="discreto" id="voltar" type="button" hidden>Voltar para o meu habbo</button>
+    </div>
+
+    <div class="mundos">
+      <figure class="mundo pixel sem-imagem">
+        <span class="piso" aria-hidden="true"></span>
+        <img id="pixel" alt="" width="128" height="220">
+        <figcaption>No hotel</figcaption>
+      </figure>
+      <figure class="mundo anime sem-imagem">
+        <span class="piso" aria-hidden="true"></span>
+        <img id="anime" alt="">
+        <figcaption id="legenda-anime">No HabboStuff</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <aside class="mural">
+    <h2>No Habbo</h2>
+    <ul id="noticias"></ul>
+  </aside>
+
+  <section class="album">
+    <div class="album-topo"><h2 id="album-titulo">Figurinhas novas</h2><p id="album-resumo"></p></div>
+    <ul id="figurinhas"></ul>
+    <ul id="pessoas" hidden></ul>
+  </section>
+</main>
+<script src="launcher.js" type="module"></script>
+</body>
+</html>

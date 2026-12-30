@@ -1,0 +1,7 @@
+target/
+dist/
+gen/
+node_modules/
+launcher/ui/krisp.js
+.DS_Store
+*.env

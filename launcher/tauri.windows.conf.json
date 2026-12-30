@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "mainBinaryName": "HabboStuff",
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "HabboStuff",
+    "homepage": "https://github.com/habbostuff/launcher",
+    "shortDescription": "Habbo com música e chamada dentro do jogo",
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "resources": {
+      "pronto/habbostuff-jogo.exe": "jogo/habbostuff-jogo.exe",
+      "../rustbbo-fork/LICENSE": "jogo/LICENSE-Rustbbo.txt",
+      "tocador/fontes/LICENCA.txt": "LICENCA-fonte.txt"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": { "installMode": "currentUser", "languages": ["PortugueseBR"], "installerIcon": "icons/icon.ico" }
+    }
+  }
+}

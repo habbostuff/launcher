@@ -1,0 +1,9 @@
+{
+  "name": "habbostuff-voz",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@livekit/krisp-noise-filter": "0.4.6",
+    "livekit-client": "2.26.3"
+  }
+}

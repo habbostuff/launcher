@@ -1,0 +1,58 @@
+<div theme="classic" id="call_parts" class="absolute">
+  <ui-region id="call_row" params="input_event_processor use_parent_graphic_context">
+    <ui-shape name="row_light" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden radius="3" shape="round_rectangle" stroke_thickness="0"/>
+    <canvas name="row_head" params="use_parent_graphic_context"/>
+    <span name="row_name" class="skin-100 il-regular-white" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0"/>
+    <img name="row_sign" src="call_row_call" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_move" hidden stretched_x="false" stretched_y="false"/>
+    <canvas name="row_motion" params="use_parent_graphic_context relative_horizontal_scale_move" hidden/>
+  </ui-region>
+</div>
+
+<style>
+#call_parts {
+  width: 200px;
+  height: 22px;
+}
+
+#call_row {
+  width: 200px;
+  height: 22px;
+}
+
+[name=row_light] {
+  width: 200px;
+  height: 22px;
+  --color: #4a4843ff;
+}
+
+[name=row_head] {
+  left: 0px;
+  top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+[name=row_name] {
+  left: 26px;
+  top: 2px;
+  width: 152px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #fefefe;
+}
+
+[name=row_sign] {
+  left: 182px;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+}
+
+[name=row_motion] {
+  left: 182px;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+}
+</style>

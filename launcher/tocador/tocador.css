@@ -1,0 +1,81 @@
+@font-face { font-family: Ubuntu; src: url(fontes/ubuntu-400.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: Ubuntu; src: url(fontes/ubuntu-700.woff2) format('woff2'); font-weight: 700; }
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow: hidden; }
+button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+p { margin: 0; }
+[hidden] { display: none !important; }
+
+/* Medidas e cores da tela do jogo. Referências: faixa "Estrelas" (26 de altura, quadro colorido na ponta) e painel de
+   moedas (borda de 2, contorno preto de 1, botões de 24x19). As cores são as de CSS: o Mac as mostra um pouco diferentes.
+   212 = borda 2 + respiro 4 + 200 do menor player que o YouTube aceita + 4 + 2. Vãos de 4 em tudo. */
+.bloco { position: absolute; z-index: 1; width: 212px; margin: 1px 1px 2px; border: 2px solid #605f5aac; border-radius: 5px; background: #2e2d2cac padding-box; box-shadow: 0 0 0 1px #0009, 0 1px 0 1px #0009; color: #fefefe; font: 13px/13px Ubuntu, 'Trebuchet MS', sans-serif; user-select: none; cursor: default; }
+body:not(.ligada) .bloco { width: max-content; }
+.bloco :focus-visible { outline: 1px solid #fff; outline-offset: 0; }
+
+/* O quadro de tocar fica no mesmo ponto nos três estados. */
+.agora { display: grid; align-items: center; height: 26px; padding: 0 6px 0 32px; }
+body:not(.ligada) .agora { height: 22px; padding-right: 8px; cursor: pointer; }
+.quadro { position: absolute; left: -2px; top: -2px; display: grid; place-items: center; width: 28px; height: 26px; border: 2px solid #fdef66; border-radius: 5px; background: #baac49; box-shadow: 1px 0 #000; }
+.i-parar, .ligada .i-tocar { display: none; }
+.ligada .i-parar { display: block; }
+.faixa { grid-area: auto; min-width: 0; }
+.faixa b { color: #fdef66; }
+.ligada .faixa b { color: #fefefe; }
+.faixa p { font: inherit; color: #d1d1d0; }
+body:not(.ligada) .faixa p, body:not(.ligada) .mesa { display: none; }
+
+.mesa { display: grid; gap: 4px; padding: 4px; }
+.capinha { width: 200px; height: 200px; background: #1d282b center / auto 100%; }
+.capinha iframe { display: block; width: 200px; height: 200px; border: 0; }
+.capinha:not(.aberta) iframe { opacity: 0; }   /* enquanto abre, ele é um quadro preto; a capa segura o lugar */
+.acoes { display: grid; grid-template-columns: 16px 1fr 24px 32px; gap: 4px; height: 19px; }
+.solto { display: grid; place-items: center start; }
+.solto:hover { color: #fdef66; }
+.vem { height: 13px; color: #d1d1d0; }
+
+.botao { --cor: #726b86; --beira: #5b566b; display: grid; place-items: center; height: 19px; padding-bottom: 1px; border: 1px solid #000; border-radius: 4px; background: var(--cor); box-shadow: inset 0 -1px var(--beira); color: #fff; }
+.botao, .quadro, #lista button { transition: background-color .12s; }
+.quadro:hover { background: #cdbf5a; }
+.botao:hover:not(:disabled) { --cor: #837c97; }
+#pedir { --cor: #4d965a; --beira: #3e7849; }
+#pedir:hover { --cor: #5daa6b; }
+#pedir.pediu { --cor: #de5347; --beira: #b0403a; }
+#pedir.pediu:hover { --cor: #ea6a5f; }
+.botao:active:not(:disabled) { padding: 1px 0 0; box-shadow: none; }
+.quadro:active { padding-top: 1px; background: #a2953c; }
+.botao:disabled { cursor: default; opacity: .5; }
+#pular.votando { opacity: 1; }
+#pular b { font-size: 12px; }
+.i-mudo, .i-tirar, .sem-som .i-som, .pediu .i-pedir, .votando svg, #pular:not(.votando) b { display: none; }
+.sem-som .i-mudo, .pediu .i-tirar { display: block; }
+
+#volume { appearance: none; width: 100%; min-width: 0; height: 19px; margin: 0; background: none; cursor: pointer; }
+#volume::-webkit-slider-runnable-track { height: 6px; border: 1px solid #000; border-radius: 3px; background: linear-gradient(#fdef66, #fdef66) 0 / var(--v, 40%) 100% no-repeat #605f5a; }
+#volume::-webkit-slider-thumb { appearance: none; width: 8px; height: 14px; margin-top: -5px; border: 1px solid #000; border-radius: 2px; background: #fff; }
+
+/* Só o nome da música e o da próxima passam sozinhos, e só quando não cabem. */
+.anda { display: block; overflow: hidden; white-space: nowrap; }
+.anda > span { display: inline-block; vertical-align: top; }
+.anda:not(.passa) > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.anda.passa { margin-left: -4px; padding-left: 4px; mask-image: linear-gradient(to right, transparent, #000 4px, #000 calc(100% - 8px), transparent); }
+.anda.passa > span { animation: passar var(--tempo) linear infinite alternate; }
+@keyframes passar { 0%, 20% { transform: none; } 80%, 100% { transform: translateX(var(--ate)); } }
+@media (prefers-reduced-motion: reduce) { .anda.passa > span { animation: none; } }
+
+/* Pedir troca a linha dos botões pela busca, da mesma altura. Tocar, nome e capa não se mexem; a lista desce. */
+.pedindo .acoes, .pedindo .vem { display: none; }
+.busca { display: grid; grid-template: 19px 84px / 1fr 24px; gap: 4px; }
+#busca { appearance: none; width: 100%; min-width: 0; height: 19px; padding: 0 5px; border: 1px solid #000; border-radius: 4px; background: #e5e5e5; color: #000; font: inherit; }
+#busca::placeholder { color: #5a5a5a; }
+#busca::-webkit-search-cancel-button { display: none; }
+#lista { grid-column: 1 / -1; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+#lista::-webkit-scrollbar { width: 6px; }
+#lista::-webkit-scrollbar-thumb { border-left: 2px solid #0000; border-radius: 3px; background: #7a786f padding-box; }
+#lista button { display: block; width: 100%; height: 28px; padding: 0 4px; border-top: 1px solid #605f5a; text-align: left; }
+#lista li:first-child button { border-top-color: #0000; }
+#lista button:hover:not(:disabled) { background: #4a4843; }
+#lista button:active:not(:disabled) { background: #5a5852; }
+#lista button:disabled, #lista button:disabled small { color: #a8a8a7; cursor: default; }
+#lista small { font-size: inherit; color: #d1d1d0; }
+#lista p { padding: 6px 4px; color: #d1d1d0; line-height: 15px; }

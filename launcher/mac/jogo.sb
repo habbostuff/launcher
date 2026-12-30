@@ -1,0 +1,22 @@
+; A caixa do cliente em Rust: rede e janela, sim; os arquivos da pessoa, não.
+(version 1)
+(allow default)
+(deny file-write* (subpath (param "CASA")))
+(deny file-read-data
+  (subpath (string-append (param "CASA") "/Documents"))
+  (subpath (string-append (param "CASA") "/Desktop"))
+  (subpath (string-append (param "CASA") "/Downloads"))
+  (subpath (string-append (param "CASA") "/Pictures"))
+  (subpath (string-append (param "CASA") "/projetos"))
+  (subpath (string-append (param "CASA") "/.ssh"))
+  (subpath (string-append (param "CASA") "/.claude"))
+  (subpath (string-append (param "CASA") "/.config"))
+  (subpath (string-append (param "CASA") "/Library/Keychains"))
+  (subpath (string-append (param "CASA") "/Library/Cookies"))
+  (subpath (string-append (param "CASA") "/Library/Logs"))
+  (subpath (string-append (param "CASA") "/Library/Mail"))
+  (subpath (string-append (param "CASA") "/Library/Messages"))
+  (subpath (string-append (param "CASA") "/Library/Application Support")))
+(allow file-read-data file-write* (subpath (string-append (param "CASA") "/Library/Application Support/HabboStuff/jogo")))
+; O jogo precisa ler a própria ficha (Info.plist). Sem ela o Mac o trata como programa de segundo plano: sem teclado e sempre atrás das outras janelas.
+(allow file-read-data (regex #"/HabboStuff\.app/Contents/Resources/Jogo\.app(/|$)"))

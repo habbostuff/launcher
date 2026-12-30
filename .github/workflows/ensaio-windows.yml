@@ -1,0 +1,59 @@
+name: ensaio-windows
+
+# Só o ensaio, com o último instalador já montado: para mexer no roteiro sem compilar nada.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [launcher/ensaio-windows/**, .github/workflows/ensaio-windows.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  ensaio:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Buscar o último instalador
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $de = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts?name=HabboStuff-Windows&per_page=30" --jq '[.artifacts[] | select(.expired | not) | .workflow_run.id] | max'
+          gh run download $de -R $env:GITHUB_REPOSITORY -n HabboStuff-Windows -D instalador
+          "instalador da montagem $de"
+      - name: Instalar e conferir
+        shell: pwsh
+        run: ./launcher/ensaio-windows/ensaio.ps1 (Get-ChildItem instalador -Filter *.exe | Select-Object -First 1).FullName fotos
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: fotos, path: fotos, retention-days: 7 }
+
+  chamada:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Buscar o último instalador e o servidor de voz
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $de = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts?name=HabboStuff-Windows&per_page=30" --jq '[.artifacts[] | select(.expired | not) | .workflow_run.id] | max'
+          gh run download $de -R $env:GITHUB_REPOSITORY -n HabboStuff-Windows -D instalador
+          gh release download v1.14.1 -R livekit/livekit -p '*windows_amd64.zip' -D voz
+          Expand-Archive (Get-ChildItem voz -Filter *.zip).FullName voz
+          "instalador da montagem $de"
+      - name: Entrar na chamada
+        shell: pwsh
+        run: ./launcher/ensaio-windows/ensaio-chamada.ps1 (Get-ChildItem instalador -Filter *.exe | Select-Object -First 1).FullName (Get-ChildItem voz -Recurse -Filter livekit-server.exe | Select-Object -First 1).FullName fotos
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: fotos-chamada, path: fotos, retention-days: 7 }

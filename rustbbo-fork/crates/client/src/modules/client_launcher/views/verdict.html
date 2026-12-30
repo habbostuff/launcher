@@ -1,0 +1,94 @@
+<ui-window id="verdict_frame" class="skin-3" theme="classic" title="HabboStuff">
+  <header id="verdict_band">
+    <p id="verdict_title" class="skin-3 weight-bold wrap">title</p>
+    <img id="verdict_logo" src="moderation_logo" class="skin-3" stretched_x="false" stretched_y="false"/>
+  </header>
+  <main>
+    <p id="verdict_back" class="skin-3 wrap">back</p>
+    <ui-border id="verdict_box" class="skin-15">
+      <p id="verdict_reason" class="skin-3 weight-bold wrap">reason</p>
+      <p id="verdict_message" class="skin-3 wrap">message</p>
+    </ui-border>
+    <p id="verdict_note" class="skin-3 wrap">note</p>
+    <footer id="verdict_foot">
+      <p id="verdict_count" class="skin-3 weight-bold"></p>
+      <button id="verdict_button" class="skin-5 button-shiny-regular-white">close</button>
+    </footer>
+    <canvas id="verdict_time"/>
+  </main>
+</ui-window>
+
+<style>
+#verdict_frame {
+  width: 420px;
+  --color: #418db0ff;
+}
+
+#verdict_band {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 17px;
+  background-color: #235061ff;
+}
+
+#verdict_title {
+  flex-grow: 1;
+  width: 0;
+  font-family: Ubuntu;
+  font-size: 18px;
+  color: #ffffff;
+}
+
+#verdict_logo {
+  width: 136px;
+  height: 30px;
+}
+
+main {
+  padding: 14px 17px 14px 17px;
+  gap: 12px;
+}
+
+#verdict_back, #verdict_reason, #verdict_message, #verdict_count {
+  font-family: Ubuntu;
+  font-size: 14px;
+  color: #1c1c1c;
+}
+
+#verdict_note {
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #55554f;
+}
+
+#verdict_box {
+  padding: 11px 14px;
+  gap: 3px;
+  --color: #ffffff00;
+}
+
+#verdict_foot {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+#verdict_count {
+  flex-grow: 1;
+  width: 0;
+}
+
+#verdict_button {
+  width: 150px;
+  height: 30px;
+  --color: #00990000;
+}
+
+#verdict_time {
+  width: 386px;
+  height: 4px;
+}
+</style>

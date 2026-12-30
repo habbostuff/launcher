@@ -1,0 +1,197 @@
+<div theme="classic" id="call_panel" class="absolute">
+  <ui-border id="call_frame" class="skin-9" params="input_event_processor use_parent_graphic_context"/>
+  <span id="call_title" class="skin-100 weight-bold il-regular-white" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0"/>
+  <span id="call_line" class="skin-100 il-regular-white" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0"/>
+  <canvas id="call_heads" params="use_parent_graphic_context"/>
+  <ui-region id="call_square" params="input_event_processor use_parent_graphic_context">
+    <img id="call_square_picture" src="call_square_out" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-region id="call_fold" params="input_event_processor use_parent_graphic_context">
+    <img id="call_fold_picture" src="call_fold_open" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-itemlist-vertical id="call_rows" tags="_ITEMLIST" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  <canvas id="call_thumb" params="use_parent_graphic_context" hidden/>
+  <span id="call_nobody" class="skin-100 il-regular-white" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">Ninguém livre agora</span>
+  <div id="call_actions" params="use_parent_graphic_context">
+    <ui-region id="call_sound" params="input_event_processor use_parent_graphic_context">
+      <img id="call_sound_picture" src="call_sound" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="call_volume" title="Volume da chamada" params="input_event_processor use_parent_graphic_context">
+      <ui-shape id="slider_track" class="skin-3" params="use_parent_graphic_context" radius="3" shape="round_rectangle" stroke_color="0xff000000" stroke_thickness="1"/>
+      <ui-shape id="slider_fill" class="skin-3" params="use_parent_graphic_context" radius="3" shape="round_rectangle" stroke_color="0xff000000" stroke_thickness="1"/>
+      <ui-shape id="slider_knob" class="skin-3" params="use_parent_graphic_context" radius="2" shape="round_rectangle" stroke_color="0xff000000" stroke_thickness="1"/>
+    </ui-region>
+    <ui-container-button id="call_choose" title="Chamar alguém" params="input_event_processor use_parent_graphic_context">
+      <img src="call_invite" class="skin-3 choose-picture" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    </ui-container-button>
+    <ui-container-button id="call_leave" title="Sair da chamada" params="input_event_processor use_parent_graphic_context">
+      <img src="call_leave" class="skin-3 leave-picture" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    </ui-container-button>
+  </div>
+  <ui-region id="call_label" title="Entrar na chamada" params="input_event_processor use_parent_graphic_context"/>
+</div>
+
+<style>
+#call_panel {
+  width: 214px;
+  height: 29px;
+}
+
+#call_frame {
+  width: 214px;
+  height: 29px;
+  --color: #68666100;
+}
+
+#call_title {
+  left: 33px;
+  top: 1px;
+  width: 150px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #fefefe;
+}
+
+#call_line {
+  left: 33px;
+  top: 14px;
+  width: 154px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #d1d1d0;
+}
+
+#call_heads {
+  left: 118px;
+  top: 4px;
+  width: 88px;
+  height: 20px;
+}
+
+#call_square {
+  left: 0px;
+  top: 0px;
+  width: 29px;
+  height: 29px;
+}
+
+#call_square_picture {
+  width: 29px;
+  height: 29px;
+}
+
+#call_fold {
+  left: 189px;
+  top: 6px;
+  width: 18px;
+  height: 19px;
+}
+
+#call_fold_picture {
+  width: 18px;
+  height: 19px;
+}
+
+#call_rows {
+  left: 7px;
+  top: 33px;
+  width: 200px;
+  height: 22px;
+}
+
+#call_thumb {
+  left: 207px;
+  top: 33px;
+  width: 3px;
+  height: 22px;
+}
+
+#call_nobody {
+  left: 7px;
+  top: 35px;
+  width: 200px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #d1d1d0;
+}
+
+#call_actions {
+  left: 7px;
+  top: 59px;
+  width: 200px;
+  height: 19px;
+}
+
+#call_sound {
+  width: 16px;
+  height: 19px;
+}
+
+#call_sound_picture {
+  width: 16px;
+  height: 19px;
+}
+
+#call_volume {
+  left: 20px;
+  width: 108px;
+  height: 19px;
+}
+
+#slider_track {
+  top: 6px;
+  width: 108px;
+  height: 6px;
+  --color: #605f5aff;
+}
+
+#slider_fill {
+  top: 6px;
+  width: 108px;
+  height: 6px;
+  --color: #7fdcffff;
+}
+
+#slider_knob {
+  top: 2px;
+  width: 8px;
+  height: 14px;
+  --color: #ffffffff;
+}
+
+#call_choose {
+  left: 132px;
+  width: 32px;
+  height: 19px;
+  --color: #4d965a00;
+}
+
+.choose-picture {
+  left: 9px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+}
+
+#call_leave {
+  left: 168px;
+  width: 32px;
+  height: 19px;
+  --color: #de534700;
+}
+
+.leave-picture {
+  left: 8px;
+  top: 2px;
+  width: 16px;
+  height: 14px;
+}
+
+#call_label {
+  width: 214px;
+  height: 29px;
+}
+</style>

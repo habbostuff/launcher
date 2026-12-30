@@ -1,0 +1,29 @@
+# Separa os programas de dentro do instalador, para conferir um por um no antivírus.
+name: pecas
+
+on:
+  workflow_dispatch:
+    inputs:
+      montagem: { description: 'Número da montagem do Windows', required: true, type: string }
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  separar:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Baixar o instalador
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}', MONTAGEM: '${{ inputs.montagem }}' }
+        run: gh run download "$MONTAGEM" -R "$GITHUB_REPOSITORY" -n HabboStuff-Windows -D instalador
+      - name: Separar
+        shell: bash
+        run: |
+          7z x -opecas instalador/*.exe > lista.txt; tail -5 lista.txt
+          find pecas -type f -exec sha256sum {} + | sort -k2
+          find pecas -type f -exec ls -l {} + | awk '{print $5,$9}'
+      - uses: actions/upload-artifact@v4
+        with: { name: pecas, path: pecas, retention-days: 3, if-no-files-found: error }

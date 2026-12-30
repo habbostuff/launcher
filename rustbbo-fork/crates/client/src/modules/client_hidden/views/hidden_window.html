@@ -1,0 +1,48 @@
+<ui-window theme="classic" id="hidden_window" class="absolute skin-3" title="Escondidos" draggable margin_bottom="1" margin_left="1" margin_right="1" margin_top="33">
+  <p id="hidden_about" class="skin-3 wrap" params="use_parent_graphic_context">Só somem na sua tela. A pessoa não fica sabendo e ainda vê o que você escreve.</p>
+  <ui-border id="hidden_box" class="skin-15" params="use_parent_graphic_context">
+    <ui-scrollable-itemlist-vertical id="hidden_rows" class="skin-100" params="use_parent_graphic_context" spacing="2"/>
+    <span id="hidden_nobody" class="skin-3" params="use_parent_graphic_context">Ninguém escondido.</span>
+  </ui-border>
+</ui-window>
+
+<style>
+#hidden_window {
+  width: 280px;
+  height: 288px;
+  --color: #418db0ff;
+}
+
+#hidden_about {
+  left: 12px;
+  top: 8px;
+  width: 254px;
+  height: 34px;
+  font-size: 11px;
+  color: #444444;
+}
+
+#hidden_box {
+  left: 10px;
+  top: 46px;
+  width: 258px;
+  height: 196px;
+  --color: #f0f0f000;
+}
+
+#hidden_rows {
+  left: 6px;
+  top: 6px;
+  width: 246px;
+  height: 184px;
+}
+
+#hidden_nobody {
+  left: 10px;
+  top: 10px;
+  width: 230px;
+  height: 18px;
+  font-size: 12px;
+  color: #666666;
+}
+</style>

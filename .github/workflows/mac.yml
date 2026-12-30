@@ -1,0 +1,70 @@
+name: mac
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [launcher/**, rustbbo-fork/**, src/**, .github/workflows/mac.yml, '!launcher/ensaio-windows/**', '!**/*.md']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_NET_RETRY: "10"
+
+jobs:
+  testes-do-launcher:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: launcher, shared-key: launcher-mac, cache-on-failure: true }
+      - run: cargo test --locked
+        working-directory: launcher
+      - run: cargo clippy --locked --all-targets -- -D warnings
+        working-directory: launcher
+      - name: Montar o tocador
+        run: zsh launcher/tocador/montar.sh saida && ls -R saida/Tocador.app
+
+  testes-do-jogo:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rustbbo-fork, shared-key: jogo-testes-mac-intel, cache-on-failure: true }
+      - run: cargo test --locked -p client --lib -- client_launcher game_navigator::doorbell client_hidden client_awake session::hidden session::habits game_chat client_plugins::reach game_avatar engine::options engine::pace
+        working-directory: rustbbo-fork
+
+  # O app inteiro, para Mac com chip da Apple: launcher, jogo e tocador, e o disco da página de baixar.
+  # Num Mac Intel, porque os do GitHub com chip da Apple vivem em falta. O CHIP diz para quem é o programa.
+  app:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env: { HABBOSTUFF_SITE: '${{ vars.HABBOSTUFF_SITE }}', CHIP: arm64 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-apple-darwin }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "launcher\nrustbbo-fork", shared-key: app-mac-arm-no-intel, cache-on-failure: true }
+      - name: Buscar o filtro de ruído, que não é de código aberto e não fica no repositório
+        run: npm ci --prefix launcher/voz --ignore-scripts --no-audit --no-fund && node launcher/voz/montar.mjs
+      - run: zsh launcher/empacotar.sh
+      - name: Fazer o disco
+        run: |
+          test -n "$HABBOSTUFF_SITE" && grep -aq "$HABBOSTUFF_SITE" launcher/dist/HabboStuff.app/Contents/MacOS/HabboStuff
+          mkdir saida && zsh launcher/mac/dmg.sh launcher/dist/HabboStuff.app saida/HabboStuff-Mac.dmg
+          ditto -c -k --keepParent launcher/dist/HabboStuff.app saida/HabboStuff.app.zip; ls -la saida
+      - uses: actions/upload-artifact@v7
+        with: { name: HabboStuff-Mac, path: saida, retention-days: 14 }

@@ -1,0 +1,106 @@
+name: antivirus
+
+# Passa o último instalador e cada arquivo dele pelo antivírus da Microsoft e pelo ClamAV, para saber qual parte estranham.
+on:
+  workflow_dispatch:
+    inputs:
+      montagem: { description: Número da montagem do Windows; vazio usa a última, required: false, default: '' }
+  push:
+    branches: [main]
+    paths: [.github/workflows/antivirus.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  MONTAGEM: ${{ inputs.montagem }}
+
+jobs:
+  microsoft:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Buscar, abrir e conferir
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $de = if ($env:MONTAGEM) { $env:MONTAGEM } else { gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts?name=HabboStuff-Windows&per_page=30" --jq '[.artifacts[] | select(.expired | not) | .workflow_run.id] | max' }
+          gh run download $de -R $env:GITHUB_REPOSITORY -n HabboStuff-Windows -D C:\ver\instalador
+          7z x (Get-ChildItem C:\ver\instalador -Filter *.exe).FullName -oC:\ver\aberto -y | Out-Null
+          Get-ChildItem C:\ver -Recurse -File | Where-Object Length -gt 200000 | ForEach-Object { "$($_.Length) $($_.FullName)" }
+          sc.exe config WinDefend start= auto; Start-Service WinDefend; foreach ($i in 1..20) { if ((Get-Service WinDefend).Status -eq 'Running') { break }; Start-Sleep 2 }; Get-Service WinDefend | Out-String
+          $fora = (Get-MpPreference).ExclusionPath; if ($fora) { Remove-MpPreference -ExclusionPath $fora }
+          Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -ErrorAction Continue
+          Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, AntivirusSignatureVersion, AMEngineVersion | Format-List
+          $mp = Get-ChildItem 'C:\ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe' -ErrorAction Ignore | Select-Object -Last 1 -ExpandProperty FullName
+          if (-not $mp) { $mp = 'C:\Program Files\Windows Defender\MpCmdRun.exe' }
+          & $mp -SignatureUpdate -MMPC | Select-Object -Last 3
+          foreach ($f in Get-ChildItem C:\ver -Recurse -File) { $r = & $mp -Scan -ScanType 3 -File $f.FullName -DisableRemediation 2>&1 | Out-String; if ($r -match 'found no threats') { "LIMPO     $($f.Name)" } else { "RESULTADO $($f.Name): $(($r -replace '\s+', ' ').Trim())" } }
+          exit 0
+  clamav:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Buscar, abrir e conferir
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          de=${MONTAGEM:-$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=HabboStuff-Windows&per_page=30" --jq '[.artifacts[] | select(.expired | not) | .workflow_run.id] | max')}
+          gh run download "$de" -R "$GITHUB_REPOSITORY" -n HabboStuff-Windows -D ver/instalador
+          sudo apt-get update -qq && sudo apt-get install -y -qq clamav p7zip-full >/dev/null
+          sudo systemctl stop clamav-freshclam || true; sudo freshclam --quiet || true
+          7z x ver/instalador/*.exe -over/aberto -y >/dev/null; sha256sum ver/instalador/*.exe
+          clamscan -r --max-filesize=200M --max-scansize=400M ver || true
+          echo '--- sem abrir pacotes por dentro'; clamscan --scan-archive=no --scan-pe=no --max-filesize=200M ver/instalador/*.exe || true
+          echo '--- que trecho do jogo o ClamAV estranha'; sigtool --find-sigs 'Win.Trojan.Virut-226' | tee regra.txt | cut -c1-600; sed 's/^\[[^]]*\] *//' regra.txt | sigtool --decode-sigs | cut -c1-1200
+          python3 - <<'P'
+          import re
+          d = open('ver/aberto/jogo/habbostuff-jogo.exe', 'rb').read()
+          for l in open('regra.txt'):
+              for h in re.findall(r'(?<![0-9a-f])[0-9a-f]{16,}(?![0-9a-f])', l):
+                  for m in re.finditer(re.escape(bytes.fromhex(h[:len(h) // 2 * 2])), d):
+                      i = m.start(); print(h[:80], 'em', hex(i)); print(d[max(0, i - 48):i + 80])
+          P
+
+  # Como na casa das pessoas: baixa da página, com a marca de "veio da internet" e a nuvem da Microsoft ligada, e instala.
+  da-pagina:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar da página, conferir e instalar
+        shell: pwsh
+        timeout-minutes: 7
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          $ErrorActionPreference = 'Continue'
+          sc.exe config WinDefend start= auto | Out-Null; Start-Service WinDefend; foreach ($i in 1..20) { if ((Get-Service WinDefend).Status -eq 'Running') { break }; Start-Sleep 2 }
+          $fora = (Get-MpPreference).ExclusionPath; if ($fora) { Remove-MpPreference -ExclusionPath $fora }
+          Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -PUAProtection Enabled -CloudBlockLevel High -DisableRealtimeMonitoring $false -DisableIOAVProtection $false -DisableBlockAtFirstSeen $false
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate -MMPC | Select-Object -Last 1
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -ValidateMapsConnection
+          Get-MpComputerStatus | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, IoavProtectionEnabled, AntivirusSignatureVersion | Format-List
+          New-Item -ItemType Directory -Force C:\baixado, fotos | Out-Null; $exe = 'C:\baixado\HabboStuff-Windows.exe'
+          if ($env:MONTAGEM) {
+            gh run download $env:MONTAGEM -R $env:GITHUB_REPOSITORY -n HabboStuff-Windows -D C:\baixado; Move-Item (Get-ChildItem C:\baixado -Filter *.exe).FullName $exe; $caminho = "montagem $env:MONTAGEM"
+          } else {
+            $caminho = [regex]::Match((Invoke-WebRequest https://habbostuff.com/baixar -UseBasicParsing).Content, '/baixar/[0-9a-f]{12}/HabboStuff-Windows\.exe').Value
+            Invoke-WebRequest "https://habbostuff.com$caminho" -OutFile $exe -UseBasicParsing
+          }
+          Set-Content -Path $exe -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://habbostuff.com$caminho"
+          "baixado: $((Get-FileHash $exe).Hash) $caminho"
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $exe -DisableRemediation
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Foto($nome) { $t = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object System.Drawing.Bitmap $t.Width, $t.Height; [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$PWD\fotos\$nome.png") }
+          # Com a marca da internet, o Windows pergunta antes de abrir: fica a foto do que a pessoa vê.
+          $aviso = Start-Process explorer.exe $exe -PassThru; Start-Sleep 12; Foto 'aviso'
+          # O "Executar assim mesmo" da pessoa tira a marca. O antivírus continua ligado.
+          Unblock-File $exe; $p = Start-Process $exe '/S' -PassThru
+          "instalador terminou em até 90 s: $($p.WaitForExit(90000)), código $($p.ExitCode)"
+          Start-Sleep 5; $app = "$env:LOCALAPPDATA\HabboStuff"
+          "instalou: launcher $(Test-Path "$app\HabboStuff.exe"), jogo $(Test-Path "$app\jogo\habbostuff-jogo.exe")"
+          $l = Start-Process "$app\HabboStuff.exe" -PassThru; Start-Sleep 20; "launcher aberto depois de 20 s: $(-not $l.HasExited)"
+          "== o que o Defender anotou"; Get-MpThreatDetection | Select-Object ThreatID, ActionSuccess, Resources | Format-List; Get-MpThreat | Select-Object ThreatName, SeverityID, IsActive | Format-List; 'fim'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: fotos-antivirus, path: fotos, retention-days: 7 }

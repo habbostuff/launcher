@@ -1,0 +1,232 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, without the leading v (e.g. 0.2.0)
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  KEY_FILE: crates/client/src/modules/client_update/source.rs
+  TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+
+jobs:
+  build:
+    name: build ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - name: linux-x64
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+    uses: ./.github/workflows/package.yml
+    with:
+      tag: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+      name: ${{ matrix.name }}
+      os: ${{ matrix.os }}
+      targets: ${{ matrix.target }}
+      rust_targets: ${{ matrix.target }}
+      cache: release-${{ matrix.target }}
+
+  build-macos:
+    name: build macos
+    uses: ./.github/workflows/package.yml
+    with:
+      tag: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+      name: macos
+      os: macos-latest
+      targets: aarch64-apple-darwin x86_64-apple-darwin
+      rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+      cache: release-macos
+
+  build-windows-x86:
+    name: build windows-x86
+    uses: ./.github/workflows/package.yml
+    with:
+      tag: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+      name: windows-x86
+      os: windows-latest
+      targets: i686-pc-windows-msvc
+      rust_targets: i686-pc-windows-msvc
+      cache: release-i686-pc-windows-msvc
+
+  build-chrome-extension:
+    name: build chrome-extension
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: "0"
+      CARGO_NET_RETRY: "10"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-chrome-extension
+
+      - name: Install wasm-bindgen
+        run: |
+          version="$(cargo metadata --locked --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')"
+          cargo install --locked wasm-bindgen-cli --version "$version"
+
+      - name: Build extension
+        run: python3 tools/chrome_ext.py --version "${TAG#v}" --zip "out/rustbbo-${TAG}-chrome-extension.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chrome-extension
+          path: out/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Release notes
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: ${{ github.event_name == 'workflow_dispatch' && format('--unreleased --tag {0} --strip header', env.TAG) || '--latest --strip header' }}
+        env:
+          OUTPUT: RELEASE_NOTES.md
+
+      - name: Full changelog
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: ${{ github.event_name == 'workflow_dispatch' && format('--tag {0}', env.TAG) || '' }}
+        env:
+          OUTPUT: CHANGELOG.md
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: changelog
+          path: |
+            RELEASE_NOTES.md
+            CHANGELOG.md
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: [build, changelog]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          pattern: "{windows-x64,linux-x64,changelog}"
+          merge-multiple: true
+
+      - name: Sign the packages
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_SIGNING_PASSWORD: ${{ secrets.UPDATE_SIGNING_PASSWORD }}
+        run: bash .github/sign-packages.sh artifacts "$KEY_FILE"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Rustbbo ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          body_path: artifacts/RELEASE_NOTES.md
+          fail_on_unmatched_files: true
+          files: |
+            artifacts/*.zip
+            artifacts/*.tar.gz
+            artifacts/*.minisig
+            artifacts/CHANGELOG.md
+
+  release-macos:
+    name: add macos to the release
+    needs: [build-macos, release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          name: macos
+
+      - name: Sign the packages
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_SIGNING_PASSWORD: ${{ secrets.UPDATE_SIGNING_PASSWORD }}
+        run: bash .github/sign-packages.sh artifacts "$KEY_FILE"
+
+      - name: Upload the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" artifacts/*.zip artifacts/*.tar.gz artifacts/*.minisig --clobber
+
+  release-windows-x86:
+    name: add windows-x86 to the release
+    needs: [build-windows-x86, release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          name: windows-x86
+
+      - name: Sign the packages
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_SIGNING_PASSWORD: ${{ secrets.UPDATE_SIGNING_PASSWORD }}
+        run: bash .github/sign-packages.sh artifacts "$KEY_FILE"
+
+      - name: Upload the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" artifacts/*.zip artifacts/*.minisig --clobber
+
+  release-chrome-extension:
+    name: add chrome-extension to the release
+    needs: [build-chrome-extension, release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          name: chrome-extension
+
+      - name: Sign the packages
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_SIGNING_PASSWORD: ${{ secrets.UPDATE_SIGNING_PASSWORD }}
+        run: bash .github/sign-packages.sh artifacts "$KEY_FILE"
+
+      - name: Upload the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" artifacts/*.zip artifacts/*.minisig --clobber
