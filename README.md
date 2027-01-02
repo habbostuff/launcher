@@ -20,6 +20,10 @@ Precisa de Rust, Node 22 e das ferramentas de linha de comando da Apple.
 
 O instalador é montado e testado pelo GitHub a cada mudança, em [Actions](https://github.com/habbostuff/launcher/actions/workflows/windows.yml). Linux está a caminho.
 
+## Licença
+
+O código do launcher é aberto, sob a [licença MIT](LICENSE). O jogo, em `rustbbo-fork/`, segue a [licença MIT do Rustbbo](rustbbo-fork/LICENSE). As bibliotecas de terceiros mantêm as licenças delas.
+
 ## Aviso
 
 Projeto de fãs, sem ligação com a Sulake. Habbo é marca da Sulake Oy.
