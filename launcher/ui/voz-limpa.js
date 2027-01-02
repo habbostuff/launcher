@@ -1,28 +1,17 @@
 /**
- * Limpa a voz antes de ela sair daqui: tira o ruído (filtro da Krisp, que vem com a LiveKit), corta o grave abafado, clareia e
- * nivela o volume. Se o filtro não servir neste computador ou neste servidor, volta o do próprio sistema e o resto continua.
- * Pesa uns 160 MB e um sexto de um núcleo: só abre no primeiro clique do microfone, para com ele desligado e some ao sair da chamada.
+ * Limpa a voz antes de ela sair daqui: tira o ruído (GTCRN, de código aberto, em ruido/), corta o grave abafado, clareia e nivela o volume.
+ * Se o filtro não servir neste computador, volta o do próprio sistema e o resto continua.
+ * Só abre no primeiro clique do microfone, para com ele desligado e some ao sair da chamada.
  */
-const ESPERA_DO_FILTRO_MS = 8_000;
+const ESPERA_DO_FILTRO_MS = 4_000;
 
 const comPrazo = (promessa, ms) => Promise.race([promessa, new Promise((_, errado) => setTimeout(() => errado(new Error('demorou')), ms))]);
 
-/**
- * O filtro só abre se o navegador disser que é um dos que ele conhece. A janela do launcher no Mac usa o motor do Safari, mas não diz:
- * enquanto ele abre, ela diz. Ele pede o motor do Safari 17.4, que trouxe esta função; num mais antigo, fica sem o filtro.
- */
-async function comoSafari(fazer) {
-  const nome = navigator.userAgent;
-  if (/Chrome|Safari/.test(nome) || !('setHTMLUnsafe' in Element.prototype)) return fazer();
-  Object.defineProperty(navigator, 'userAgent', { value: `${nome} Version/17.4 Safari/605.1.15`, configurable: true });
-  try { return await fazer(); } finally { delete navigator.userAgent; }
-}
-
-/** O caminho da voz: microfone → porta → filtro → ajustes → chamada. O microfone troca a cada clique; da porta em diante nada recomeça. */
+/** O caminho da voz: microfone → filtro → ajustes → chamada. O microfone troca a cada clique; do filtro em diante nada recomeça. */
 export class VozLimpa {
   name = 'habbostuff-voz-limpa';
   processedTrack;
-  #contexto; #crua; #microfone; #porta; #filtro; #saida; #nivel; #nos = []; #faixa;
+  #contexto; #crua; #microfone; #filtro; #nivel; #nos = []; #faixa;
   #parar = () => this.#contexto?.suspend().catch(() => {});
 
   async init({ track, localTrack }) {
@@ -32,22 +21,9 @@ export class VozLimpa {
     if (c.state !== 'running') return this.destroy();
     this.#faixa = localTrack;
     localTrack?.on('muted', this.#parar);
-    this.#porta = new MediaStreamAudioDestinationNode(c, { channelCount: 1 });
-    const [daPorta] = this.#porta.stream.getAudioTracks();
-    daPorta.applyConstraints = async () => {}; // o filtro ajustaria o microfone por aqui; quem ajusta é #ajustar
-    this.#abrir(track);
-    try {
-      const { KrispNoiseFilter, isKrispNoiseFilterSupported } = await import('./krisp.js');
-      await comoSafari(() => {
-        if (!isKrispNoiseFilterSupported()) throw new Error('sem suporte');
-        this.#filtro = KrispNoiseFilter({ quality: 'low' });
-        return comPrazo(this.#filtro.init({ kind: 'audio', track: daPorta, audioContext: c, localTrack }), ESPERA_DO_FILTRO_MS);
-      });
-    } catch (e) {
-      this.#semFiltro(e);
-    }
     this.#montar();
-    this.#ligar();
+    this.#abrir(track);
+    await comPrazo(this.#filtrar(c), ESPERA_DO_FILTRO_MS).catch((e) => this.#semFiltro(e));
   }
 
   async restart({ track }) {
@@ -55,29 +31,14 @@ export class VozLimpa {
     await this.#acordar();
   }
 
-  /** Só aqui o filtro pergunta à LiveKit se pode funcionar. */
-  async onPublish(sala) {
-    if (!this.#filtro) return;
-    try {
-      await this.#filtro.onPublish(sala);
-      await comPrazo((async () => { while (this.#filtro && !this.filtrando) await new Promise((r) => setTimeout(r, 100)); })(), ESPERA_DO_FILTRO_MS);
-      this.#ajustar();
-    } catch (e) {
-      if (!this.#filtro) return; // já saiu da chamada
-      this.#semFiltro(e);
-      this.#ligar();
-    }
-  }
-
-  get filtrando() { return Boolean(this.#filtro?.isEnabled()); }
+  get filtrando() { return Boolean(this.#filtro); }
 
   async destroy() {
-    const filtro = this.#filtro, contexto = this.#contexto;
+    const contexto = this.#contexto;
     this.#filtro = this.#contexto = undefined;
     this.#faixa?.off('muted', this.#parar);
     this.processedTrack?.stop();
     this.processedTrack = undefined;
-    await filtro?.destroy().catch(() => {});
     await contexto?.close().catch(() => {});
   }
 
@@ -89,21 +50,33 @@ export class VozLimpa {
     this.#crua = track;
     this.#microfone?.disconnect();
     this.#microfone = new MediaStreamAudioSourceNode(this.#contexto, { mediaStream: new MediaStream([track]) });
-    this.#microfone.connect(this.#porta);
-    this.#ajustar();
+    this.#ligar();
   }
 
-  /** Com o filtro ligado, o do sistema sai, porque um estragaria o som do outro. Nivelar também levanta o que é baixo: sem o filtro, levantaria o ruído. */
-  #ajustar() {
-    if (this.#nivel) this.#nivel.ratio.value = this.filtrando ? 2.5 : 1;
-    this.#crua.applyConstraints({ echoCancellation: true, noiseSuppression: !this.filtrando, autoGainControl: true }).catch(() => {});
+  async #filtrar(c) {
+    const [wasm] = await Promise.all([fetch('ruido/gtcrn.wasm').then((r) => r.arrayBuffer()), c.audioWorklet.addModule('ruido/filtro.js')]);
+    const filtro = new AudioWorkletNode(c, 'sem-ruido', { channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1], processorOptions: { wasm } });
+    filtro.onprocessorerror = () => { if (this.#filtro === filtro) this.#semFiltro(new Error('parou')); };
+    await new Promise((certo, errado) => { filtro.port.onmessage = ({ data }) => (data === 'pronto' ? certo() : errado(new Error(data))); });
+    if (this.#contexto !== c) return; // já saiu da chamada
+    filtro.connect(this.#nos[0]);
+    this.#filtro = filtro;
+    this.#ligar();
   }
 
   #semFiltro(porque) {
     console.info('voz sem o filtro de ruído:', porque?.message);
-    this.#filtro?.destroy().catch(() => {});
+    this.#filtro?.disconnect();
     this.#filtro = undefined;
-    this.#ajustar();
+    if (this.#contexto) this.#ligar();
+  }
+
+  /** Com o filtro ligado, o do sistema sai, porque um estragaria o som do outro. Nivelar também levanta o que é baixo: sem o filtro, levantaria o ruído. */
+  #ligar() {
+    this.#microfone.disconnect();
+    this.#microfone.connect(this.#filtro ?? this.#nos[0]);
+    this.#nivel.ratio.value = this.#filtro ? 2.5 : 1;
+    this.#crua.applyConstraints({ echoCancellation: true, noiseSuppression: !this.#filtro, autoGainControl: true }).catch(() => {});
   }
 
   #montar() {
@@ -119,11 +92,5 @@ export class VozLimpa {
     ];
     this.#nos.reduce((antes, no) => antes.connect(no));
     [this.processedTrack] = this.#nos.at(-1).stream.getAudioTracks();
-  }
-
-  #ligar() {
-    this.#saida?.disconnect();
-    this.#saida = new MediaStreamAudioSourceNode(this.#contexto, { mediaStream: this.#filtro ? new MediaStream([this.#filtro.processedTrack]) : this.#porta.stream });
-    this.#saida.connect(this.#nos[0]);
   }
 }

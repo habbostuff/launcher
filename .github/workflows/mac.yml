@@ -58,8 +58,6 @@ jobs:
         with: { targets: aarch64-apple-darwin }
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: "launcher\nrustbbo-fork", shared-key: app-mac-arm-no-intel, cache-on-failure: true }
-      - name: Buscar o filtro de ruído, que não é de código aberto e não fica no repositório
-        run: npm ci --prefix launcher/voz --ignore-scripts --no-audit --no-fund && node launcher/voz/montar.mjs
       - run: zsh launcher/empacotar.sh
       - name: Fazer o disco
         run: |

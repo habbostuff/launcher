@@ -21,7 +21,7 @@ $env:COM_VOZ = '1'; $site = Start-Process node "`"$aqui\site.mjs`" `"$registro`"
 Conferir 'o servidor de voz abriu' (Esperar { (Quem) -eq 'ninguem' } 20) (Get-Content "$Fotos\voz.txt" -Tail 5 -ErrorAction Ignore)
 # O navegador embutido ignora a variável de ambiente quando o programa roda como administrador, como nesta máquina. O registro vale sempre.
 $politica = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
-New-Item -Force $politica | Out-Null; Set-ItemProperty $politica 'HabboStuff.exe' '--use-fake-device-for-media-stream'
+New-Item -Force $politica | Out-Null; Set-ItemProperty $politica 'HabboStuff.exe' '--use-fake-device-for-media-stream --remote-debugging-port=9333'
 $launcher = Start-Process "$app\HabboStuff.exe" -PassThru
 $bilhete = "$dados\jogo\canal.sock"
 Conferir 'o launcher abriu' (Esperar { (Test-Path $bilhete) -and (Select-String -Quiet 'GET /api/launcher' $registro) } 40)
@@ -32,6 +32,9 @@ Conferir 'o jogo fica sabendo que há chamada' (Esperar { Select-String -Quiet '
 $relogio = [Diagnostics.Stopwatch]::StartNew(); $canal.StandardInput.WriteLine('{"tipo":"chamada","faz":"entrar"}')
 Conferir 'entrou na chamada, com o avatar do jogo' (Esperar { (Quem) -match '^Lua\.2 ACTIVE' } 45) "$(Quem) | $(Get-Content $respostas -Tail 3)"
 "levou $($relogio.ElapsedMilliseconds) ms"
+powershell -NoProfile -Command "Add-Type -AssemblyName System.Speech; `$f = New-Object System.Speech.Synthesis.SpeechSynthesizer; `$f.SetOutputToWaveFile('$Fotos\fala.wav'); `$f.Speak('Hello everyone, I just joined the room and I can hear you very well. Who wants to play a match with me tonight?'); `$f.Dispose()"
+$filtro = node "$aqui\filtro.mjs" 9333 "$Fotos\fala.wav" 2>&1 | Out-String
+Conferir 'o filtro de ruído abre no launcher instalado e limpa' ($LASTEXITCODE -eq 0) $filtro; $filtro
 $canal.StandardInput.WriteLine('{"tipo":"chamada","faz":"microfone","ligado":true}')
 Conferir 'o microfone ligou e o som chega ao servidor' (Esperar { (Quem) -match 'MICROPHONE ligado' } 20) "$(Quem) | $(Get-Content $respostas -Tail 3)"
 Conferir 'o jogo vê quem está falando' (Esperar { Select-String -Quiet '"tipo":"falando","nicks":\["Lua.2"\]' $respostas } 15) (Get-Content $respostas -Tail 4)

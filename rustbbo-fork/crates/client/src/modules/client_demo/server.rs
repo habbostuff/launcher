@@ -235,7 +235,9 @@ async fn serve(
                 name if campaigns::HANDLED.contains(&name) => campaigns.handle(&mut out, name, &mut r)?,
                 name if camera::HANDLED.contains(&name) => camera.handle(&mut out, &mut room, name, &mut r)?,
                 name if super::help::HANDLED.contains(&name) => help.handle(&mut out, name, &mut r)?,
-                "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
+                "CallForHelp" => {
+                    notices::call_for_help(&mut out, &mut r)?
+                }
                 "CallForHelpFromIM" => notices::call_for_help_from_im(&mut out, &mut r)?,
                 name if cinematics::COMPOSERS.contains(&name) => cinematics::handle(&mut out, name, &mut r)?,
                 name if moderation::HANDLED.contains(&name) => moderation.handle(&mut out, name, &mut r)?,

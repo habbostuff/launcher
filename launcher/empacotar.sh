@@ -19,6 +19,8 @@ mkdir -p "$NOVO/Contents/MacOS" "$NOVO/Contents/Resources"
 cp "$SAIDA/habbostuff-launcher" "$NOVO/Contents/MacOS/HabboStuff"
 cp mac/Info.plist "$NOVO/Contents/Info.plist"
 cp mac/HabboStuff.icns "$NOVO/Contents/Resources/HabboStuff.icns"
+cp ui/ruido/LICENCA.txt "$NOVO/Contents/Resources/LICENCA-filtro-de-ruido.txt"
+cp ui/livekit-client.LICENSE "$NOVO/Contents/Resources/LICENCA-livekit.txt"
 # O nosso cliente em Rust vai junto, num app próprio, com a licença MIT do Rustbbo.
 JOGO="$NOVO/Contents/Resources/Jogo.app"
 mkdir -p "$JOGO/Contents/MacOS" "$JOGO/Contents/Resources"

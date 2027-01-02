@@ -1,3 +1,4 @@
+
 use proto::messages::{
     Appeal, CfhReport, GuideChatLine, GuideOnDutyStatus, GuideParty, GuideReportingStatus, GuideRoomInvitation, GuideSessionAttached,
     GuideSessionCreate, GuideSessionOnDutyUpdate, GuideSessionStarted, GuideTicket, PendingGuideTicket, PostQuizAnswers, Quiz, Sanction,
@@ -106,6 +107,7 @@ fn reports() -> Vec<CfhReport> {
 }
 
 impl DemoHelp {
+
     fn attach(&mut self, out: &mut impl Sink, as_guide: bool, ticket: GuideTicket, description: &str) -> Sent {
         self.ticket = Some(ticket);
         let attached = GuideSessionAttached { as_guide, ticket, description: description.into(), wait_seconds: 45 };
@@ -133,11 +135,13 @@ impl DemoHelp {
                 w.int(sanctions.len() as i32);
                 sanctions.iter().for_each(|sanction| sanction.write(w));
             }),
-            "GetCfhMyReportStatus" => out.send("MyCfhReportStatus", |w| {
+            "GetCfhMyReportStatus" => {
                 let reports = reports();
-                w.int(reports.len() as i32);
-                reports.iter().for_each(|report| report.write(w));
-            }),
+                out.send("MyCfhReportStatus", |w| {
+                    w.int(reports.len() as i32);
+                    reports.iter().for_each(|report| report.write(w));
+                })
+            }
             "GetQuizQuestions" => {
                 let quiz = Quiz { code: r.string().unwrap_or_default(), questions: vec![1, 2, 3, 4, 5] };
                 out.send("QuizData", |w| quiz.write(w))

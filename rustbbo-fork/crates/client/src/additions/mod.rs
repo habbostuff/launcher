@@ -10,7 +10,8 @@ pub use self::icons::{CALL, RADIO, ToolbarAddition, ToolbarAdditions};
 pub use self::menu::{FriendMenu, MenuAdditions, MenuOwner, menu_label};
 pub use self::neon::{Doing, LAUNCHER_MARK, Neons};
 pub use self::pictures::{
-    CALL_ICON, CALL_LOCKED_ICON, PLUGINS_BUTTON_ICON, PLUGINS_ICON, RADIO_ICON, RADIO_LOCKED_ICON, TURN_ICON, adopt_launcher_pictures, adopt_pictures,
+    CALL_ICON, CALL_LOCKED_ICON, PLUGINS_BUTTON_ICON, PLUGINS_ICON, RADIO_ICON, RADIO_LOCKED_ICON, TURN_ICON, adopt_launcher_pictures,
+    adopt_pictures,
 };
 pub use self::portrait::{AddedPortrait, PORTRAIT};
 pub use self::stand::{ShownProfile, Stand, StandRoom};

@@ -2,6 +2,7 @@
 name = "habbostuff-launcher"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 description = "Launcher do HabboStuff: abre o nosso cliente do Habbo e mostra as figurinhas do site."
 publish = false
 

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@livekit/krisp-noise-filter": "0.4.6",
+    "@sapphi-red/gtcrn-wasm": "0.0.3",
     "livekit-client": "2.26.3"
   }
 }

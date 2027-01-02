@@ -97,10 +97,6 @@ jobs:
         with: { workspaces: launcher, shared-key: launcher, cache-on-failure: true }
       - uses: actions/download-artifact@v8
         with: { name: jogo, path: launcher/pronto }
-      - name: Buscar o filtro de ruído, que não é de código aberto e não fica no repositório
-        run: |
-          npm ci --prefix launcher/voz --ignore-scripts --no-audit --no-fund
-          node launcher/voz/montar.mjs
       - name: Montar o instalador
         working-directory: launcher
         run: npx --yes @tauri-apps/cli@2 build --ci -- --locked

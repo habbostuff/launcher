@@ -11,7 +11,9 @@
     "resources": {
       "pronto/habbostuff-jogo.exe": "jogo/habbostuff-jogo.exe",
       "../rustbbo-fork/LICENSE": "jogo/LICENSE-Rustbbo.txt",
-      "tocador/fontes/LICENCA.txt": "LICENCA-fonte.txt"
+      "tocador/fontes/LICENCA.txt": "LICENCA-fonte.txt",
+      "ui/ruido/LICENCA.txt": "LICENCA-filtro-de-ruido.txt",
+      "ui/livekit-client.LICENSE": "LICENCA-livekit.txt"
     },
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },

@@ -7,7 +7,7 @@ use crate::modules::game_room::RoomView;
 use crate::scene::path::{Grid, most_direct};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Surface {
+pub enum Surface {
     Free,
     Seat,
     Blocked,

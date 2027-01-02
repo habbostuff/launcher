@@ -6,9 +6,6 @@ fn main() {
         pagina_do_tocador();
     }
     println!("cargo:rerun-if-env-changed=HABBOSTUFF_SITE");
-    println!("cargo:rerun-if-changed=ui/krisp.js");
-    let entrega = std::env::var("PROFILE").is_ok_and(|p| p == "release");
-    assert!(!entrega || Path::new("ui/krisp.js").exists(), "falta o filtro de ruído: npm ci --prefix voz && node voz/montar.mjs");
     tauri_build::build();
 }
 

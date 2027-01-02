@@ -17,8 +17,8 @@ App de Mac e de Windows em Rust (Tauri 2). A tela é HTML em `ui/`; o que mexe n
 - `rosto.rs`: o retrato da ficha do jogo. Baixa a figurinha, recorta o busto sobre o amarelo e deixa um PNG no tamanho exato da tela em `jogo/retratos/` (no máximo 200). O WebP é lido pelo `sips`, que já vem no Mac; no Windows, pela biblioteca `image-webp`.
 - `sala.rs`: quem está no quarto, para a tela: só nicks e o nome do quarto.
 - `ui/voz.js`: o som da chamada, sem nada na tela. Música e chamada só têm botões dentro do jogo. A biblioteca do LiveKit só é lida ao entrar, e o microfone só é pedido quando a pessoa o liga.
-- `ui/voz-limpa.js`: limpa a voz antes de ela sair: filtro de ruído da Krisp (só com a LiveKit Cloud), equalização e nível. Entra no primeiro clique do microfone e para com ele desligado. Se o filtro for recusado, volta o do sistema.
-- `voz/montar.mjs`: põe o filtro da Krisp em `ui/krisp.js`. Ele não é de código aberto, então fica fora do repositório: `npm ci --prefix voz && node voz/montar.mjs`. Sem ele, a versão final não compila.
+- `ui/voz-limpa.js`: limpa a voz antes de ela sair: filtro de ruído, equalização e nível. Entra no primeiro clique do microfone e para com ele desligado. Se o filtro falhar, volta o do sistema e a voz continua.
+- `ui/ruido/`: o filtro de ruído, GTCRN, de código aberto (`LICENCA.txt`). Pesa 0,2 MB, roda no fio do som (`filtro.js`) e serve com qualquer servidor de voz. Não tira a voz de outra pessoa ao fundo. `voz/montar.mjs` só é usado para trocar a versão dele.
 - `site.rs`: figurinhas e notícias do HabboStuff, com a última cópia guardada para quando o site estiver fora do ar.
 
 ## No Windows
